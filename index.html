@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>สุ่มมีมออนิว</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    /* =========================
+       สไตล์พื้นฐาน
+       ========================= */
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* โหมดมืด */
+    body.theme-dark {
+      background-color: #020617;
+      color: #e5e7eb;
+    }
+
+    /* โหมดสว่าง */
+    body.theme-light {
+      background-color: #f3f4f6;
+      color: #111827;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    /* กล่องหลักแบบโล่ง ๆ */
+    .panel {
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      padding: 18px 16px 20px;
+      background-color: transparent;
+    }
+
+    body.theme-dark .panel {
+      border-color: rgba(148, 163, 184, 0.5);
+    }
+
+    body.theme-light .panel {
+      border-color: rgba(148, 163, 184, 0.7);
+      background-color: #ffffff;
+    }
+
+    /* แถบหัวด้านบน: โลโก้ชื่อ + ปุ่มสลับธีม */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .app-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .app-subtitle {
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+
+    /* ปุ่มสลับธีมแบบเรียบ ๆ */
+    .theme-toggle-btn {
+      cursor: pointer;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      background-color: transparent;
+      color: inherit;
+    }
+
+    body.theme-dark .theme-toggle-btn:hover,
+    body.theme-light .theme-toggle-btn:hover {
+      background-color: rgba(148, 163, 184, 0.12);
+    }
+
+    /* แต่ละหน้าจอ (intro / rolling / result) */
+    .screen {
+      display: none;
+      margin-top: 8px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* =========================
+       ปุ่มหลัก
+       ========================= */
+
+    .btn {
+      cursor: pointer;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #f9fafb;
+      width: 100%;
+      text-align: center;
+      transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.1s ease;
+    }
+
+    .btn:hover {
+      background-color: #1e40af;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+      opacity: 0.9;
+    }
+
+    .btn.secondary {
+      background-color: transparent;
+      color: inherit;
+      border-color: rgba(148, 163, 184, 0.8);
+    }
+
+    .btn.secondary:hover {
+      background-color: rgba(148, 163, 184, 0.1);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+      transform: none;
+    }
+
+    /* =========================
+       หน้าจอ: INTRO
+       ========================= */
+
+    .intro-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .intro-text {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      opacity: 0.9;
+      margin-bottom: 10px;
+    }
+
+    .intro-note {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-bottom: 16px;
+    }
+
+    .intro-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* =========================
+       หน้าจอ: ROLLING
+       ========================= */
+
+    .rolling-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .rolling-text {
+      font-size: 0.85rem;
+      opacity: 0.8;
+      margin-bottom: 12px;
+    }
+
+    .rolling-box {
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      overflow: hidden;
+      position: relative;
+      min-height: 240px;
+      max-height: 70vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.theme-dark .rolling-box {
+      background: radial-gradient(circle at center, #020617, #020617);
+    }
+
+    body.theme-light .rolling-box {
+      background: radial-gradient(circle at center, #f9fafb, #e5e7eb);
+    }
+
+    .rolling-visual {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        120deg,
+        rgba(37, 99, 235, 0.2),
+        rgba(37, 99, 235, 0),
+        rgba(124, 58, 237, 0.2),
+        rgba(37, 99, 235, 0)
+      );
+      background-size: 200% 100%;
+      animation: rolling-bg 1.3s linear infinite;
+      opacity: 0.9;
+    }
+
+    @keyframes rolling-bg {
+      0% {
+        background-position: 0% 50%;
+      }
+      100% {
+        background-position: 200% 50%;
+      }
+    }
+
+    .rolling-inner-indicator {
+      position: relative;
+      z-index: 1;
+      font-size: 0.95rem;
+      opacity: 0.9;
+      text-align: center;
+    }
+
+    .rolling-progress {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      text-align: center;
+      opacity: 0.7;
+    }
+
+    /* =========================
+       หน้าจอ: RESULT
+       ========================= */
+
+    .result-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .result-text {
+      font-size: 0.85rem;
+      opacity: 0.8;
+      margin-bottom: 10px;
+    }
+
+    .result-image-box {
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      overflow: hidden;
+      min-height: 260px;
+      max-height: 75vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    body.theme-dark .result-image-box {
+      background-color: #020617;
+    }
+
+    body.theme-light .result-image-box {
+      background-color: #f9fafb;
+    }
+
+    .result-image-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* สำคัญ: แสดงรูปเต็ม ไม่ครอป */
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .result-note {
+      font-size: 0.78rem;
+      opacity: 0.7;
+      margin-top: 6px;
+    }
+
+    /* ปรับระยะในหน้าจอเล็ก */
+    @media (max-width: 480px) {
+      .panel {
+        padding: 14px 12px 16px;
+      }
+
+      .app-title {
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body class="theme-dark">
+  <div class="app">
+    <div class="panel">
+      <!-- แถบบน: ชื่อระบบ + ปุ่มเปลี่ยนธีม -->
+      <div class="top-bar">
+        <div>
+          <div class="app-title">ตู้สุ่มมีม “ออนิว”</div>
+          <div class="app-subtitle">คลังมีมออนิวหลายร้อยใบ รอปั่นให้เพื่อนงง</div>
+        </div>
+        <button id="theme-toggle" class="theme-toggle-btn" type="button">
+          โทนมืด
+        </button>
+      </div>
+
+      <!-- ======================= SCREEN: INTRO ======================= -->
+      <section id="screen-intro" class="screen active">
+        <div class="intro-title">พร้อมโดนสุ่มมีมออนิวแล้วหรือยัง</div>
+
+        <p class="intro-text">
+          ด้านหลังเว็บนี้คือคลังมีมออนิวจำนวนหลายร้อยใบที่โดนแพ็กใส่ตู้ไว้เรียบร้อย
+          หน้าที่ของคุณมีแค่อย่างเดียวคือกดปุ่ม แล้วปล่อยให้ระบบปั่นว่าคุณจะได้มีมหน้าแตก
+          มีมหล่อ มีมปั่นเพื่อน หรือมีมเงียบ ๆ ไว้แคปขึ้นสตอรี่เล่น ๆ
+        </p>
+
+        <p class="intro-note">
+          ระบบจะสุ่มหนึ่งมีมจากคลังแบบไม่บอกเลข ไม่บอกไอดี ออกผลเป็นแค่รูปสุดท้ายเท่านั้น
+          ถ้าไม่พอใจก็กดสุ่มใหม่วนไปตามสไตล์สายกาชา
+        </p>
+
+        <div class="intro-actions">
+          <button id="start-btn" class="btn" type="button">
+            เริ่มสุ่มมีมออนิว
+          </button>
+          <button id="intro-reroll-btn" class="btn secondary" type="button">
+            อ่านคำโปรยไม่พอ ใจร้อน กดสุ่มเลยก็ได้
+          </button>
+        </div>
+      </section>
+
+      <!-- ======================= SCREEN: ROLLING ======================= -->
+      <section id="screen-rolling" class="screen">
+        <div class="rolling-title">กำลังปั่นตู้มีมออนิว</div>
+        <p class="rolling-text">
+          ตอนนี้ระบบกำลังแกล้งสับมีมไปมาให้ตาลายก่อนล็อกหนึ่งใบแบบเนียน ๆ
+          ระหว่างนี้จะไม่มีปุ่มอะไรให้กด รอดูผลอย่างเดียว
+        </p>
+
+        <div class="rolling-box">
+          <!-- พื้นหลังวิ่ง ๆ เอาไว้สร้างความรู้สึกว่ากำลังสุ่ม -->
+          <div class="rolling-visual"></div>
+
+          <!-- ข้อความกลางกล่อง -->
+          <div class="rolling-inner-indicator" id="rolling-inner-indicator">
+            ระบบกำลังสับมีมในตู้...
+          </div>
+        </div>
+
+        <div class="rolling-progress" id="rolling-progress">
+          ขั้นตอนสุ่มกำลังทำงานอยู่
+        </div>
+      </section>
+
+      <!-- ======================= SCREEN: RESULT ======================= -->
+      <section id="screen-result" class="screen">
+        <div class="result-title">มีมออนิวที่หลุดออกจากตู้ให้คุณคือรูปนี้</div>
+        <p class="result-text">
+          เก็บไว้ขึ้นสตอรี่ แปะในแชทกลุ่ม หรือเก็บลงเครื่องไว้ปั่นวันหลังได้ตามสบาย
+        </p>
+
+        <div class="result-image-box">
+          <img id="result-image" src="" alt="มีมออนิวที่สุ่มได้" />
+        </div>
+
+        <div class="result-actions">
+          <button id="download-btn" class="btn" type="button">
+            ดาวน์โหลดรูปมีมออนิว
+          </button>
+          <button id="reroll-btn" class="btn secondary" type="button">
+            สุ่มมีมออนิวใหม่อีกรอบ
+          </button>
+        </div>
+
+        <div class="result-note">
+          ถ้ารู้สึกว่ารูปนี้ยังไม่ใช่เวอร์ชันของวันนี้ กดสุ่มใหม่จนกว่าจะได้มีมที่ตรงกับพลังงานประจำวันของคุณ
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===============================
+    // CONFIG หลักของระบบสุ่ม
+    // ===============================
+
+    // เปลี่ยน BASE_URL ตรงนี้ให้ตรงกับที่คุณเอารูปไปวาง
+    // ตัวอย่างถ้าใช้ GitHub Pages:
+    //   "https://yourname.github.io/yourrepo/allnew/"
+    // และชื่อไฟล์อยู่ในรูปแบบ 001.jpg, 002.jpg, ... 660.jpg
+    const BASE_URL =
+      "https://bilhpbnxkkfmyeofegvt.supabase.co/storage/v1/object/public/allnew/";
+
+    // ภายในระบบ: มีมตั้งแต่ 001.jpg ถึง 660.jpg
+    // ผู้ใช้จะไม่เห็นตัวเลขนี้ แต่ใช้เป็น index สำหรับโหลดรูป
+    const MIN_INDEX = 1;
+    const MAX_INDEX = 660;
+
+    // ===============================
+    // ตัวช่วยพื้นฐาน
+    // ===============================
+
+    /**
+     * แปลงเลข ให้เป็นสตริง 3 หลัก เช่น 1 -> "001"
+     */
+    function indexToPadded(index) {
+      return String(index).padStart(3, "0");
+    }
+
+    /**
+     * แปลง index -> URL รูป เช่น 1 -> BASE_URL + "001.jpg"
+     */
+    function indexToUrl(index) {
+      const fileName = indexToPadded(index) + ".jpg";
+      return BASE_URL + fileName;
+    }
+
+    /**
+     * สุ่มเลขระหว่าง [MIN_INDEX, MAX_INDEX]
+     */
+    function getRandomIndex() {
+      const range = MAX_INDEX - MIN_INDEX + 1;
+      return Math.floor(Math.random() * range) + MIN_INDEX;
+    }
+
+    /**
+     * เปลี่ยนหน้าจอ (intro / rolling / result)
+     */
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach((el) => {
+        el.classList.remove("active");
+      });
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add("active");
+      }
+    }
+
+    // ===============================
+    // การสลับโทนสว่าง / มืด
+    // ===============================
+
+    const bodyEl = document.body;
+    const themeToggleBtn = document.getElementById("theme-toggle");
+
+    function applyTheme(theme) {
+      if (theme === "light") {
+        bodyEl.classList.remove("theme-dark");
+        bodyEl.classList.add("theme-light");
+        themeToggleBtn.textContent = "โทนสว่าง";
+        document.documentElement.style.colorScheme = "light";
+      } else {
+        bodyEl.classList.remove("theme-light");
+        bodyEl.classList.add("theme-dark");
+        themeToggleBtn.textContent = "โทนมืด";
+        document.documentElement.style.colorScheme = "dark";
+      }
+      localStorage.setItem("meme-allnew-theme", theme);
+    }
+
+    // โหลดธีมจาก localStorage ถ้ามี
+    (function initTheme() {
+      const saved = localStorage.getItem("meme-allnew-theme");
+      if (saved === "light" || saved === "dark") {
+        applyTheme(saved);
+      } else {
+        applyTheme("dark");
+      }
+    })();
+
+    themeToggleBtn.addEventListener("click", () => {
+      const isCurrentlyLight = bodyEl.classList.contains("theme-light");
+      applyTheme(isCurrentlyLight ? "dark" : "light");
+    });
+
+    // ===============================
+    // โลจิกการสุ่ม
+    // ===============================
+
+    const startBtn = document.getElementById("start-btn");
+    const introRerollBtn = document.getElementById("intro-reroll-btn");
+    const rollingIndicator = document.getElementById("rolling-inner-indicator");
+    const rollingProgress = document.getElementById("rolling-progress");
+    const resultImageEl = document.getElementById("result-image");
+    const downloadBtn = document.getElementById("download-btn");
+    const rerollBtn = document.getElementById("reroll-btn");
+
+    // เก็บ URL ของรูปที่สุ่มได้ล่าสุดเอาไว้ เพื่อใช้ตอนดาวน์โหลด
+    let currentMemeUrl = null;
+
+    /**
+     * เริ่มขั้นตอน "การหมุนสุ่ม"
+     * - แสดงหน้า screen-rolling
+     * - รันข้อความเปลี่ยนอารมณ์เล็กน้อยระหว่างรอโหลดรูปสุดท้าย
+     * - โหลดรูปจริงเพียงครั้งเดียว (ไม่ปั่นโหลดหลาย URL)
+     */
+    function startRollingSequence() {
+      showScreen("screen-rolling");
+
+      // เคลียร์ค่า UI ในหน้าสุ่ม
+      rollingIndicator.textContent = "ระบบกำลังสับมีมในตู้...";
+      rollingProgress.textContent = "ขั้นตอนสุ่มกำลังทำงานอยู่";
+
+      // เลือกรูปสุดท้ายที่จะใช้ (ผู้ใช้จะไม่เห็นเลข)
+      const finalIndex = getRandomIndex();
+      const finalUrl = indexToUrl(finalIndex);
+
+      // เตรียม preload รูปจริง
+      const img = new Image();
+      let isLoaded = false;
+      let isError = false;
+
+      img.onload = function () {
+        isLoaded = true;
+      };
+      img.onerror = function () {
+        isError = true;
+      };
+      img.src = finalUrl;
+
+      // ทำข้อความเปลี่ยนอารมณ์ระหว่างรอเล็กน้อย
+      const messages = [
+        "ระบบกำลังเขย่าตู้มีมออนิวให้แรงกว่าตู้กาชาหน้าเซเว่น...",
+        "มีมบางใบพยายามวิ่งหนีออกจากจออยู่ รอแป๊บ...",
+        "กำลังล็อกมีมให้เข้ากับอารมณ์วันนี้ของคุณ...",
+        "อีกนิดเดียว เดี๋ยวมีมจะเด้งออกมาเอง..."
+      ];
+
+      let messageStep = 0;
+      const messageInterval = setInterval(() => {
+        if (messageStep < messages.length) {
+          rollingIndicator.textContent = messages[messageStep];
+          messageStep += 1;
+        } else {
+          clearInterval(messageInterval);
+        }
+      }, 700);
+
+      // ตั้งเวลา "อย่างน้อย" ที่อยากให้หมุน (เช่น 2 วินาที)
+      const minRollingTime = 2000;
+      const maxWaitExtra = 4000; // เผื่อโหลดช้า เสริมเวลาได้ถึงรวม ~6 วินาที
+
+      const startTime = Date.now();
+
+      function finishWhenReady() {
+        const elapsed = Date.now() - startTime;
+
+        // ถ้าโหลดพัง
+        if (isError) {
+          rollingProgress.textContent =
+            "โหลดมีมจากคลังไม่สำเร็จ ลองสุ่มใหม่อีกครั้งได้เลย";
+          // กลับไปหน้าแรกหลังจากนี้ หรือจะปล่อยให้กด back เองก็ได้
+          setTimeout(() => {
+            showScreen("screen-intro");
+          }, 1800);
+          return;
+        }
+
+        // ถ้าโหลดเสร็จแล้ว และเวลาขั้นต่ำผ่านแล้ว → แสดงผล
+        if (isLoaded && elapsed >= minRollingTime) {
+          showResult(finalUrl);
+          return;
+        }
+
+        // ถ้าเลยเวลาสูงสุดแล้ว ยังไม่ loaded → พยายามใช้ finalUrl ไปเลย
+        if (!isLoaded && elapsed >= minRollingTime + maxWaitExtra) {
+          showResult(finalUrl);
+          return;
+        }
+
+        // ถ้ายังไม่เข้าเงื่อนไขใด ๆ รออีกนิด
+        setTimeout(finishWhenReady, 200);
+      }
+
+      // เริ่มวงจรเช็ค
+      setTimeout(finishWhenReady, minRollingTime);
+    }
+
+    /**
+     * แสดงหน้าผลลัพธ์
+     * - เซ็ต src รูป
+     * - เก็บ URL ไว้ใช้ตอนดาวน์โหลด
+     */
+    function showResult(url) {
+      currentMemeUrl = url;
+      resultImageEl.src = url;
+      showScreen("screen-result");
+    }
+
+    /**
+     * ดาวน์โหลดรูปมีมออนิวที่สุ่มได้ล่าสุด
+     * - ถ้า currentMemeUrl ยังไม่มี แสดงอะไรบางอย่างแล้วไม่ทำต่อ
+     */
+    function downloadCurrentMeme() {
+      if (!currentMemeUrl) return;
+
+      // ใช้ <a download> เพื่อดาวน์โหลด
+      const link = document.createElement("a");
+      link.href = currentMemeUrl;
+      // ตั้งชื่อไฟล์ตามใจ (ไม่ผูกกับเลข index)
+      link.download = "allnew_meme.jpg";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // ===============================
+    // Event listeners
+    // ===============================
+
+    // ปุ่มเริ่มสุ่มจากหน้า intro
+    startBtn.addEventListener("click", () => {
+      startRollingSequence();
+    });
+
+    // ปุ่มรองในหน้า intro ก็ส่งไปสุ่มเหมือนกัน (ไว้รองรับคนใจร้อน)
+    introRerollBtn.addEventListener("click", () => {
+      startRollingSequence();
+    });
+
+    // ปุ่มดาวน์โหลดรูปในหน้าผลลัพธ์
+    downloadBtn.addEventListener("click", () => {
+      downloadCurrentMeme();
+    });
+
+    // ปุ่มสุ่มใหม่จากหน้าผลลัพธ์
+    rerollBtn.addEventListener("click", () => {
+      startRollingSequence();
+    });
+
+    // เริ่มต้นเริ่มที่หน้า intro อยู่แล้ว ไม่ต้องทำอะไรเพิ่ม
+  </script>
+</body>
+</html>
